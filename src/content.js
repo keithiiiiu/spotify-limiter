@@ -80,6 +80,18 @@
   .fill { height: 100%; background: #3ddc84; }
   .fill.warn { background: #f5b942; }
   .fill.full { background: #ff6b5e; }
+  .acc { margin-top: 18px; }
+  .acc summary { cursor: pointer; font-size: 13px; color: #aeb4bf; padding: 4px 0; list-style: none; }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary::before { content: '\\25B8'; display: inline-block; width: 14px; transition: transform .15s; }
+  .acc[open] summary::before { transform: rotate(90deg); }
+  .acc summary:hover { color: #fff; }
+  table.contrib { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  table.contrib th { text-align: right; font-weight: 500; color: #8b919c; padding: 4px 0 4px 10px; }
+  table.contrib th:first-child, table.contrib td:first-child { text-align: left; padding-left: 0; }
+  table.contrib td { text-align: right; padding: 5px 0 5px 10px; border-top: 1px solid #2a2e35; }
+  table.contrib td:first-child { color: #d5d8de; }
+  .acc .none { font-size: 13px; color: #8b919c; margin: 6px 0 0; }
   .foot { font-size: 12.5px; color: #8b919c; margin: 22px 0 0; line-height: 1.5; }
 </style>
 
@@ -109,12 +121,17 @@
     <p class="why" id="why"></p>
     <div class="when" id="when"></div>
     <div class="usage" id="usage"></div>
+    <details class="acc" id="contribAcc">
+      <summary>Where the time went</summary>
+      <div id="contrib"></div>
+    </details>
     <p class="foot" id="foot"></p>
   </div>
 </div>`;
 
   let host = null, root = null;
-  let banner, btext, notice, ntext, timer, dot, ttext, lock, why, when, usage, foot, ltitle;
+  let banner, btext, notice, ntext, timer, dot, ttext, lock, why, when, usage, foot, ltitle, contribBox;
+  let contribKey = '';
   let bannerFor = null; // { id, level } of the warning currently shown
   let noticeId = null;
   const $ = (id) => root.getElementById(id);
@@ -132,7 +149,7 @@
     root.innerHTML = TEMPLATE;
     banner = $('banner'); btext = $('btext'); notice = $('notice'); ntext = $('ntext');
     timer = $('timer'); dot = $('dot'); ttext = $('ttext'); lock = $('lock'); why = $('why');
-    when = $('when'); usage = $('usage'); foot = $('foot'); ltitle = $('ltitle');
+    when = $('when'); usage = $('usage'); foot = $('foot'); ltitle = $('ltitle'); contribBox = $('contrib');
     attach();
     // Re-attach if the page (or a curious student) removes the UI.
     new MutationObserver(attach).observe(document, { childList: true, subtree: true });
@@ -189,6 +206,30 @@
   }, true);
 
   /* ---------- render ---------- */
+  // "Where the time went": tracked sites only. Rebuilt only when the numbers change, so an
+  // expanded accordion stays open and doesn't flicker.
+  function renderContrib(c) {
+    const key = JSON.stringify(c || null);
+    if (key === contribKey) return;
+    contribKey = key;
+    clear(contribBox);
+    if (!c || !c.rows || !c.rows.length) { contribBox.appendChild(el('p', 'none', 'No time recorded yet.')); return; }
+    const table = el('table', 'contrib');
+    const head = el('tr');
+    head.appendChild(el('th', null, 'Site'));
+    c.limits.forEach((l) => head.appendChild(el('th', null, l.label)));
+    const thead = el('thead'); thead.appendChild(head); table.appendChild(thead);
+    const body = el('tbody');
+    c.rows.forEach((r) => {
+      const tr = el('tr');
+      tr.appendChild(el('td', null, r.name));
+      r.ms.forEach((ms) => tr.appendChild(el('td', null, ms >= 1000 ? SL.fmtDur(ms) : '\u2013')));
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    contribBox.appendChild(table);
+  }
+
   function renderLock(st) {
     ltitle.textContent = siteName + ' is locked';
     why.textContent = st.reached.length === 1
@@ -226,6 +267,7 @@
       usage.appendChild(row);
     });
 
+    renderContrib(st.contrib);
     foot.textContent = 'Time counts while a streaming site is on screen during school hours (' + st.periodsText +
       '). All tracked streaming sites share the same allowance.';
   }

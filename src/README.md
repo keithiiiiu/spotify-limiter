@@ -28,6 +28,7 @@ How it works:
 - The **last good copy is stored on the device** and used until the file changes. If GitHub is unreachable, or the file is broken, the device keeps using it. On a device that has never downloaded it, the built-in defaults in `config.js` are used.
 - Only sections present in the file override the defaults. Remove a section and the built-in value applies again. Unknown keys are ignored (the file can't touch debug, sync or the URL).
 - A section that fails validation is ignored while the stored value is kept; the other sections still apply. (Popup test panel, Settings line, shows the status.)
+- The popup has a small refresh arrow next to the "Settings:" line. Anyone can use it to check for updated settings right away (limited to once every 15 seconds). It never changes settings itself, it only downloads the file.
 - GitHub's CDN caches raw files for about 5 minutes, so changes show up on devices within roughly 5 minutes plus the refresh interval.
 
 Sections the JSON can set:
@@ -44,6 +45,14 @@ Sections the JSON can set:
 | `notices` | see below |
 
 **Sites and history.** History is kept per website, so the tracked list decides what counts *now*, not what was recorded. Add a site and the time already recorded on it counts straight away; remove it and that time stops counting; add it back and it counts again. Only the window of days kept by `retention.days` is available.
+
+## Where the time went
+
+The popup and the lock screen each have a collapsed "Where the time went" section. Expanding it lists the **tracked sites** that make up the time, one row per site and one column per enabled limit (for example Today / Last 7 days). It never lists other websites. A site's earlier time is included, and time carried over from older versions is shown as "Earlier time".
+
+## Icon mark
+
+The toolbar icon has a small amber dot in its lower-right corner from 1.5.0, so you can see at a glance that a device has the newer build. The mark is not changed on every release: edit `MARK` in `tools/make_icons.py` (options are listed at the top of that file) and run `python3 tools/make_icons.py` when you want a new one.
 
 ## Activity history and privacy
 

@@ -19,6 +19,26 @@ h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
 .fill.full { background: #ff6b5e; }
 .lim .sub { margin-top: 4px; font-size: 12px; color: #8b919c; font-variant-numeric: tabular-nums; }
 .info { font-size: 12px; color: #8b919c; margin: 4px 0 14px; }
+.acc { margin: 2px 0 12px; }
+.acc summary { cursor: pointer; font-size: 12.5px; color: #aeb4bf; padding: 4px 0; list-style: none; }
+.acc summary::-webkit-details-marker { display: none; }
+.acc summary::before { content: '\25B8'; display: inline-block; width: 14px; transition: transform .15s; }
+.acc[open] summary::before { transform: rotate(90deg); }
+.acc summary:hover { color: #fff; }
+.acc summary:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px; border-radius: 4px; }
+table.contrib { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+table.contrib th { text-align: right; font-weight: 500; color: #8b919c; padding: 3px 0 3px 8px; }
+table.contrib th:first-child, table.contrib td:first-child { text-align: left; padding-left: 0; }
+table.contrib td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px solid #262a31; }
+table.contrib td:first-child { color: #d5d8de; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc .none { font-size: 12px; color: #8b919c; margin: 4px 0 0; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.icon-btn { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  color: #8b919c; font-size: 15px; line-height: 22px; opacity: .55; cursor: pointer; }
+.icon-btn:hover, .icon-btn:focus-visible { opacity: 1; background: #2a2e35; }
+.icon-btn.busy { opacity: 1; animation: spin 1s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-btn.busy { animation: none; } }
 button { font: inherit; cursor: pointer; color: #f2f2f2; background: #2a2e35; border: 1px solid #3a3f48;
   border-radius: 8px; padding: 6px 12px; }
 button:hover { background: #343942; }

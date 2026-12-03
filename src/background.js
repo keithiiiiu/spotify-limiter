@@ -378,6 +378,7 @@ function publicStatus(s, extra) {
   const st = SL.computeStatus(s, nowOf(s), Date.now());
   st.lastError = lastError;
   st.settings = settingsInfo();
+  st.contrib = contributions(s, nowOf(s));
   return extra ? Object.assign(st, extra) : st;
 }
 
@@ -443,7 +444,53 @@ async function tickInner(kind, sender) {
   st.tracked = true;
   st.siteName = site.name;
   st.notice = pickNotice(s);
+  if (st.locked) st.contrib = contributions(s, n); // for the lock screen's "where the time went"
   return st;
+}
+
+// Which tracked sites made up the time in each limit window? (this device + the user's others)
+// Rows are grouped by the site name from the tracked list; other websites are never listed.
+function contributions(s, nowMs) {
+  const limits = SL.limitDefs().filter((l) => l.enabled);
+  if (!limits.length) return { limits: [], rows: [] };
+  // day -> { host: ms }, merged across devices
+  const perDay = new Map();
+  const add = (day, host, ms) => {
+    if (!isTracked(host) || !(ms > 0)) return;
+    const o = perDay.get(day) || {};
+    o[host] = (o[host] || 0) + ms;
+    perDay.set(day, o);
+  };
+  (dayCache || new Map()).forEach((hosts, day) => Object.keys(hosts).forEach((h) => add(day, h, hosts[h])));
+  Object.keys(s.remote || {}).forEach((k) => {
+    const v = s.remote[k];
+    const m = SYNC_ITEM.exec(k);
+    if (m) {
+      if (m[1] === s.deviceId || !v.h) return;
+      Object.keys(v.h).forEach((h) => add(m[2], h, (Number(v.h[h]) || 0) * 1000));
+    } else if (k !== 'u:' + s.deviceId && v.d) {
+      Object.keys(v.d).forEach((day) => add(day, EARLIER, (Number(v.d[day]) || 0) * 1000));
+    }
+  });
+  const rows = new Map();
+  limits.forEach((l, li) => {
+    for (let i = 0; i < l.days; i++) {
+      const hosts = perDay.get(SL.dateKey(SL.addDays(nowMs, -i)));
+      if (!hosts) continue;
+      Object.keys(hosts).forEach((h) => {
+        const site = h === EARLIER ? null : SL.siteForHost(h);
+        const name = h === EARLIER ? 'Earlier time (before site details were kept)' : (site ? site.name : h);
+        const row = rows.get(name) || { name, ms: limits.map(() => 0) };
+        row.ms[li] += hosts[h];
+        rows.set(name, row);
+      });
+    }
+  });
+  const list = Array.from(rows.values())
+    .filter((r) => r.ms.some((x) => x >= 1000))
+    .sort((a, b) => Math.max.apply(null, b.ms) - Math.max.apply(null, a.ms))
+    .slice(0, 30);
+  return { limits: limits.map((l) => ({ id: l.id, label: l.label })), rows: list };
 }
 
 function deviceCount(s) {
@@ -555,6 +602,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
           return publicStatus(s);
         });
+      case 'refreshSettings': { // the small refresh button in the popup (works in production too)
+        if (!fromPage) return { error: 'not allowed' };
+        const now = Date.now();
+        if (now - lastManualRefresh < MANUAL_REFRESH_GAP_MS) return { fetchResult: { throttled: true }, settings: settingsInfo() };
+        lastManualRefresh = now;
+        const r = await fetchSettings();
+        return { fetchResult: r, settings: settingsInfo() };
+      }
       case 'dismissNotice':
         if (fromPage) return { error: 'not allowed' };
         return withLock(async () => {
@@ -642,6 +697,8 @@ const SETTINGS_KEY = 'sl_settings';
 const REMOTE = C.remote || {};
 const REFRESH_MS = Math.max(1, Number(REMOTE.refreshMinutes) || 30) * 60 * 1000;
 let settings = {};           // last accepted record: { data, hash, version, fetchedAt, checkedAt, error, problems }
+let lastManualRefresh = 0;
+const MANUAL_REFRESH_GAP_MS = 15 * 1000; // don't let the button hammer GitHub
 let fetching = false;
 let fetchStartedAt = 0;
 const FETCH_STALE_MS = 30 * 1000; // a refresh that has not finished after this long is considered dead

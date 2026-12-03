@@ -18,6 +18,31 @@
     return e;
   }
 
+  let lastContribKey = '';
+  function renderContrib(c) {
+    const key = JSON.stringify(c || null);
+    if (key === lastContribKey) return; // don't rebuild every second (keeps the accordion calm)
+    lastContribKey = key;
+    const box = $('contrib');
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!c || !c.rows.length) { box.appendChild(el('p', 'none', 'No time on tracked sites yet.')); return; }
+    const table = el('table', 'contrib');
+    const head = el('tr');
+    head.appendChild(el('th', null, 'Site'));
+    c.limits.forEach((l) => head.appendChild(el('th', null, l.label)));
+    const thead = el('thead'); thead.appendChild(head); table.appendChild(thead);
+    const body = el('tbody');
+    c.rows.forEach((r) => {
+      const tr = el('tr');
+      const name = el('td', null, r.name); name.title = r.name;
+      tr.appendChild(name);
+      r.ms.forEach((ms) => tr.appendChild(el('td', null, ms >= 1000 ? SL.fmtDur(ms) : '\u2013')));
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    box.appendChild(table);
+  }
+
   function ago(ms) {
     const m = Math.round((Date.now() - ms) / 60000);
     return m < 1 ? 'just now' : m < 90 ? m + ' min ago' : Math.round(m / 60) + ' h ago';
@@ -80,8 +105,9 @@
       box.appendChild(wrap);
     });
 
+    renderContrib(st.contrib);
     $('info').textContent = 'Counted ' + st.daysText + ' ' + st.periodsText + ', excluding holidays.';
-    $('settingsInfo').textContent = settingsText(st.settings);
+    if (Date.now() >= holdSettingsMsg) $('settingsInfo').textContent = settingsText(st.settings);
     $('toggleTimer').textContent = st.timerHidden ? 'Show on-page timer' : 'Hide on-page timer';
 
     if (st.debugEnabled && self.SL_CONFIG.debug.enabled) renderDebug(st);
@@ -104,6 +130,27 @@
   }
 
   let rendered = false;
+  let holdSettingsMsg = 0; // keep a short result message on screen before the normal line returns
+  const btn = $('refreshSettings');
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      btn.classList.add('busy');
+      $('settingsInfo').textContent = 'Checking for updated settings\u2026';
+      holdSettingsMsg = Date.now() + 4000;
+      let r = null;
+      try { r = await send({ type: 'refreshSettings' }); } catch (e) { /* worker unavailable */ }
+      const f = r && r.fetchResult;
+      $('settingsInfo').textContent = !f ? 'Couldn\u2019t reach the extension.'
+        : f.throttled ? 'Just checked \u2013 try again in a few seconds.'
+        : f.busy ? 'Already checking \u2013 try again in a moment.'
+        : f.skipped ? 'Central settings are switched off.'
+        : f.ok === false ? 'Couldn\u2019t reach the settings file \u2013 using the saved copy.'
+        : f.changed ? 'Settings updated.' : 'Settings are up to date.';
+      holdSettingsMsg = Date.now() + 3000;
+      btn.classList.remove('busy');
+      refresh();
+    });
+  }
   async function refresh() {
     try {
       const st = await send({ type: 'status' });
