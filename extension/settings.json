@@ -14,6 +14,11 @@
     { "name": "TuneIn",        "hosts": ["tunein.com"],                          "enabled": true },
     { "name": "test",          "hosts": ["aurorasandbox.edsby.com"],               "enabled": false },
     { 
+      "name": "Chess",
+      "hosts": ["chess.com"],
+      "enabled": true
+    },
+    { 
       "name": "Games",
       "hosts": ["scripting.io", "cookieclicker.eu", "krillion.ca", "quackmath.com", "duckmath.io", "fastly.net", "fullsusmtb.org"],
       "enabled": true
