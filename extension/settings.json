@@ -20,7 +20,7 @@
     },
     { 
       "name": "Games",
-      "hosts": ["scripting.io", "cookieclicker.eu", "krillion.ca", "quackmath.com", "duckmath.io", "fastly.net", "fullsusmtb.org"],
+      "hosts": ["scripting.io", "cookieclicker.eu", "krillion.ca", "quackmath.com", "duckmath.io", "fastly.net", "fullsusmtb.org", "stumpion.com"],
       "enabled": true
     }
   ],
