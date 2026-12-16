@@ -20,7 +20,10 @@
     },
     { 
       "name": "Games",
-      "hosts": ["scripting.io", "cookieclicker.eu", "krillion.ca", "quackmath.com", "duckmath.io", "fastly.net", "fullsusmtb.org", "stumpion.com", "unlimitedkrillion.io", "freezenova.games"],
+      "hosts": [
+        "scripting.io", "cookieclicker.eu", "krillion.ca", "quackmath.com", "duckmath.io", "fastly.net", "fullsusmtb.org", "stumpion.com", "unlimitedkrillion.io", "freezenova.games",
+        "fastly.net"
+      ],
       "enabled": true
     }
   ],
